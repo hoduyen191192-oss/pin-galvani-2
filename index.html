@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Thí nghiệm ảo: Pin Điện Hóa Galvani</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: "Times New Roman", Times, serif;
+      background-color: #f1f5f9;
+      color: #1e293b;
+      /* Ngăn chặn pull-to-refresh trên mobile */
+      overscroll-behavior-y: contain; 
+    }
+
+    /* Các animation cơ bản */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.4s ease-out forwards;
+    }
+
+    /* Element dùng để kéo thả */
+    .draggable-item {
+      touch-action: none; /* Cực kỳ quan trọng cho iPhone: Không cho phép cuộn trang khi chạm vào đây */
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Các animation động cho Tab 2 (Góc nhìn vi mô) 
+      Sẽ được chèn thông qua JavaScript 
+    */
+  </style>
+</head>
+<body class="min-h-screen p-2 md:p-8">
+
+  <div class="max-w-6xl mx-auto bg-white rounded-xl shadow-2xl overflow-hidden border border-slate-300">
+    
+    <!-- Header / Tabs -->
+    <div class="bg-slate-900 text-white p-4 md:p-5 border-b-4 border-cyan-600">
+      <h1 class="text-2xl md:text-3xl font-bold flex items-center gap-3 mb-5 tracking-wide">
+        <i data-lucide="beaker" class="text-cyan-400 w-8 h-8"></i> Thí nghiệm ảo: Pin Điện Hóa Galvani
+      </h1>
+      <div class="flex flex-wrap gap-2 md:gap-3">
+        <button id="btn-tab-1" onclick="switchTab(1)" class="px-4 py-2 rounded-lg font-bold transition-all duration-200 border bg-cyan-600 border-cyan-500 text-white shadow-md text-sm md:text-base">
+          1. Thử thách Lắp ráp
+        </button>
+        <button id="btn-tab-2" onclick="switchTab(2)" class="px-4 py-2 rounded-lg font-bold transition-all duration-200 border bg-slate-800 border-slate-700 text-slate-300 opacity-50 cursor-not-allowed text-sm md:text-base">
+          2. Hành trình Electron <span id="tab2-lock">🔒</span>
+        </button>
+        <button id="btn-tab-3" onclick="switchTab(3)" class="px-4 py-2 rounded-lg font-bold transition-all duration-200 border bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700 hover:text-white text-sm md:text-base">
+          3. Kỹ sư Năng lượng
+        </button>
+      </div>
+    </div>
+
+    <!-- Content Area -->
+    <div class="p-4 md:p-8">
+
+      <!-- ================= TAB 1 ================= -->
+      <div id="tab-1" class="animate-fade-in block">
+        <div class="mb-8 bg-slate-50 p-5 rounded-r-xl border-l-4 border-cyan-600 shadow-sm text-slate-800">
+          <h3 class="font-bold text-lg md:text-xl mb-2 flex items-center gap-2 text-slate-900">
+            <i data-lucide="battery" class="w-6 h-6 text-cyan-600"></i> Nhiệm vụ của bạn:
+          </h3>
+          <p class="text-base md:text-lg">Kho chứa đồ đang có rất nhiều linh kiện lộn xộn. Hãy <strong>chạm và kéo thả</strong> các linh kiện vào đúng vị trí trên bàn thí nghiệm sao cho mạch điện khép kín và vôn kế hiển thị một giá trị dương (> 0V).</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          <!-- Kho đồ -->
+          <div class="col-span-1 bg-slate-100 p-5 rounded-xl border border-slate-300 shadow-inner">
+            <h4 class="font-bold text-slate-800 mb-5 text-center border-b border-slate-300 pb-3 tracking-wide uppercase text-base">Kho linh kiện (Kéo thả)</h4>
+            <div class="space-y-5">
+              <div class="flex gap-2 justify-center">
+                <div class="draggable-item px-3 py-2 bg-gray-400 text-white rounded shadow cursor-grab active:cursor-grabbing hover:-translate-y-1 transition-transform" data-drag-type="elec" data-drag-value="Zn">Thanh Zn</div>
+                <div class="draggable-item px-3 py-2 bg-orange-400 text-white rounded shadow cursor-grab active:cursor-grabbing hover:-translate-y-1 transition-transform" data-drag-type="elec" data-drag-value="Cu">Thanh Cu</div>
+              </div>
+              <div class="flex gap-2 justify-center">
+                <div class="draggable-item px-3 py-2 bg-cyan-50 text-gray-700 border border-gray-300 rounded cursor-grab active:cursor-grabbing hover:-translate-y-1 transition-transform text-sm" data-drag-type="sol" data-drag-value="ZnSO4">Dd ZnSO₄ (Trong)</div>
+                <div class="draggable-item px-3 py-2 bg-blue-600 text-white border border-blue-700 rounded cursor-grab active:cursor-grabbing hover:-translate-y-1 transition-transform text-sm" data-drag-type="sol" data-drag-value="CuSO4">Dd CuSO₄ (Xanh)</div>
+              </div>
+              <div class="flex justify-center gap-2">
+                <div class="draggable-item px-4 py-2 bg-gray-500 text-white rounded shadow cursor-grab active:cursor-grabbing hover:-translate-y-1 transition-transform w-full text-center" data-drag-type="bridge" data-drag-value="true">Cầu muối KCl</div>
+              </div>
+              <div class="flex justify-center">
+                <div class="draggable-item px-4 py-2 bg-gray-800 text-green-400 border-2 border-gray-600 rounded shadow cursor-grab active:cursor-grabbing hover:-translate-y-1 transition-transform w-full text-center font-mono" data-drag-type="wire" data-drag-value="true">Vôn kế & Dây nối</div>
+              </div>
+              <div class="flex justify-center mt-6 pt-5 border-t border-slate-300">
+                <button onclick="resetTab1()" class="flex items-center gap-2 text-red-600 hover:text-red-800 hover:bg-red-50 bg-white px-5 py-2.5 rounded-lg shadow-sm border border-red-200 font-bold transition-colors w-full justify-center text-base">
+                  <i data-lucide="refresh-cw" class="w-5 h-5"></i> Bỏ hết ra làm lại
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bàn thí nghiệm -->
+          <div class="drop-zone col-span-2 bg-slate-50 p-6 rounded-xl border-2 border-dashed border-slate-400 relative h-96 flex items-end justify-center gap-6 md:gap-12 shadow-inner" data-zone="table">
+            
+            <!-- Vôn kế placeholders -->
+            <div id="p1-wire-placeholder" class="absolute top-4 left-1/2 transform -translate-x-1/2 w-48 h-12 border-2 border-dashed border-gray-300 rounded-lg"></div>
+            
+            <!-- Vôn kế active -->
+            <div id="p1-wire-active" class="hidden absolute top-4 left-1/2 transform -translate-x-1/2 bg-gray-800 font-mono text-2xl px-6 py-2 rounded-lg border-4 border-gray-600 shadow-lg z-20 transition-colors text-red-500">
+              <span id="p1-voltage-text">0.00 V</span>
+            </div>
+
+            <!-- Dây điện -->
+            <div id="p1-wire-left" class="hidden absolute pointer-events-none border-l-4 border-t-4 rounded-tl-lg border-gray-500" style="left: calc(50% - 88px); top: 40px; width: 28px; height: 176px; z-index: 0;"></div>
+            <div id="p1-wire-right" class="hidden absolute pointer-events-none border-r-4 border-t-4 rounded-tr-lg border-gray-500" style="right: calc(50% - 88px); top: 40px; width: 28px; height: 176px; z-index: 0;"></div>
+
+            <!-- Cầu muối -->
+            <div id="p1-bridge-placeholder" class="absolute top-32 left-1/2 transform -translate-x-1/2 w-40 h-24 border-t-4 border-l-4 border-r-4 border-dashed border-gray-300 rounded-t-3xl"></div>
+            <div id="p1-bridge-active" class="hidden absolute top-32 left-1/2 transform -translate-x-1/2 w-40 h-24 border-t-8 border-l-8 border-r-8 border-gray-200 rounded-t-3xl opacity-80" style="z-index: 10;">
+              <div class="text-center text-xs mt-1 text-gray-500 font-bold">KCl</div>
+            </div>
+
+            <!-- Cốc trái -->
+            <div class="drop-zone relative w-28 md:w-32 h-40 border-b-4 border-l-4 border-r-4 border-gray-300 rounded-b-xl flex justify-center items-end pb-2 bg-gray-50 bg-opacity-50 transition-colors hover:bg-gray-100" data-zone="left">
+              <div id="p1-left-sol" class="absolute bottom-0 w-full h-[66%] rounded-b-lg transition-all duration-1000 hidden"></div>
+              <div id="p1-left-elec" class="absolute bottom-8 z-10 flex flex-col items-center">
+                <!-- Sẽ chèn bằng JS -->
+              </div>
+            </div>
+
+            <!-- Cốc phải -->
+            <div class="drop-zone relative w-28 md:w-32 h-40 border-b-4 border-l-4 border-r-4 border-gray-300 rounded-b-xl flex justify-center items-end pb-2 bg-gray-50 bg-opacity-50 transition-colors hover:bg-gray-100" data-zone="right">
+              <div id="p1-right-sol" class="absolute bottom-0 w-full h-[66%] rounded-b-lg transition-all duration-1000 hidden"></div>
+              <div id="p1-right-elec" class="absolute bottom-8 z-10 flex flex-col items-center">
+                <!-- Sẽ chèn bằng JS -->
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="p1-success-msg" class="hidden mt-6 p-4 bg-green-100 border border-green-300 rounded-xl text-green-800 flex flex-col items-center animate-bounce">
+          <h3 class="font-bold text-lg md:text-xl mb-2 text-center">🎉 Chúc mừng! Bạn đã tạo thành công nguồn điện.</h3>
+          <p class="text-center">Mạch đã kín, electron bắt đầu di chuyển. Hãy sang Tab 2 để quan sát ở cấp độ vi mô nhé!</p>
+          <button onclick="switchTab(2)" class="mt-3 px-6 py-2 bg-green-600 text-white rounded-full font-bold shadow hover:bg-green-700">
+            Mở khóa cấp độ Vi mô 🔬
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= TAB 2 ================= -->
+      <div id="tab-2" class="hidden animate-fade-in">
+        <div class="mb-8 bg-slate-50 p-5 rounded-r-xl border-l-4 border-purple-600 shadow-sm text-slate-800">
+          <h3 class="font-bold text-xl mb-2 flex items-center gap-2 text-slate-900">
+            <i data-lucide="video" class="w-6 h-6 text-purple-600"></i> Nhiệm vụ Báo cáo viên:
+          </h3>
+          <p class="text-lg">Hãy bật phần mềm quay màn hình. Quan sát kĩ sự di chuyển của Electron (e⁻), sự biến đổi bề mặt điện cực và các Ion qua cầu muối. <strong>Thuyết minh lồng tiếng</strong> giải thích cơ chế phản ứng.</p>
+        </div>
+
+        <div class="bg-slate-900 rounded-2xl p-6 relative overflow-hidden h-[500px] border-4 border-slate-800 shadow-2xl" id="tab2-container">
+          <!-- Dynamic CSS được inject qua JS -->
+          <style id="dynamic-tab2-styles"></style>
+          
+          <h2 class="text-white text-center text-xl font-bold mb-4">Góc nhìn Vi mô (Microscopic View)</h2>
+          <div class="absolute top-12 left-1/2 transform -translate-x-1/2 bg-black text-green-500 font-mono text-xl px-4 py-1 rounded border-2 border-gray-500 z-20">1.10 V</div>
+
+          <div class="absolute pointer-events-none border-l-4 border-t-4 rounded-tl-lg border-gray-500" style="left: calc(50% - 144px); top: 68px; width: 94px; height: 75px; z-index: 0;"></div>
+          <div class="absolute pointer-events-none border-r-4 border-t-4 rounded-tr-lg border-gray-500" style="right: calc(50% - 144px); top: 68px; width: 94px; height: 75px; z-index: 0;"></div>
+
+          <div class="electron e1"></div>
+          <div class="electron e2"></div>
+          <div class="electron e3"></div>
+          
+          <div id="e-direction-text" class="absolute top-[38px] left-[50%] transform -translate-x-1/2 text-yellow-400 font-bold text-lg animate-pulse">
+            e⁻ →
+          </div>
+
+          <div class="relative mt-40 h-64 w-full flex justify-center gap-16 md:gap-32" id="tab2-beakers">
+            <!-- Render bằng JS -->
+          </div>
+
+          <div class="ion-k text-sm">K⁺</div>
+          <div class="ion-cl text-sm">Cl⁻</div>
+        </div>
+      </div>
+
+      <!-- ================= TAB 3 ================= -->
+      <div id="tab-3" class="hidden animate-fade-in grid grid-cols-1 lg:grid-cols-2 gap-8">
+        
+        <!-- Bảng điều khiển -->
+        <div class="bg-slate-50 p-4 md:p-6 rounded-xl border border-slate-300 shadow-sm">
+          <div class="mb-8 bg-white p-5 rounded-r-xl border-l-4 border-emerald-600 shadow-sm text-slate-800">
+            <h3 class="font-bold text-xl mb-2 flex items-center gap-2 text-slate-900">
+              <i data-lucide="settings" class="w-6 h-6 text-emerald-600"></i> Nhiệm vụ Kỹ sư:
+            </h3>
+            <p class="text-base md:text-lg">Thay đổi cặp kim loại và nồng độ để tối ưu hóa nguồn điện. Ghi lại dữ liệu và tìm cách tạo ra <strong>Suất điện động lớn nhất</strong>.</p>
+          </div>
+
+          <div class="space-y-6">
+            <!-- Cốc 1 -->
+            <div class="p-4 md:p-5 bg-white rounded-lg border border-slate-300 shadow-sm">
+              <h4 class="font-bold text-slate-800 mb-4 border-b border-slate-200 pb-2 uppercase tracking-wide text-sm">Bán pin 1</h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label class="block text-sm md:text-base font-bold text-slate-600 mb-2">Kim loại điện cực</label>
+                  <select id="p3-left-metal" onchange="updateTab3UI()" class="w-full p-2.5 border border-slate-300 rounded focus:ring-2 focus:ring-emerald-500 bg-slate-50 text-base md:text-lg">
+                    <!-- JS Options -->
+                  </select>
+                </div>
+                <div>
+                  <label id="lbl-left-conc" class="block text-sm md:text-base font-bold text-slate-600 mb-2">Nồng độ [Zn²⁺] (M)</label>
+                  <input type="range" id="p3-left-conc" min="0.01" max="2.0" step="0.01" value="1.0" oninput="updateTab3UI()" class="w-full accent-emerald-600">
+                  <div class="text-right text-lg font-mono font-bold text-slate-700"><span id="val-left-conc">1.0</span> M</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Cốc 2 -->
+            <div class="p-4 md:p-5 bg-white rounded-lg border border-slate-300 shadow-sm">
+              <h4 class="font-bold text-slate-800 mb-4 border-b border-slate-200 pb-2 uppercase tracking-wide text-sm">Bán pin 2</h4>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                  <label class="block text-sm md:text-base font-bold text-slate-600 mb-2">Kim loại điện cực</label>
+                  <select id="p3-right-metal" onchange="updateTab3UI()" class="w-full p-2.5 border border-slate-300 rounded focus:ring-2 focus:ring-emerald-500 bg-slate-50 text-base md:text-lg">
+                    <!-- JS Options -->
+                  </select>
+                </div>
+                <div>
+                  <label id="lbl-right-conc" class="block text-sm md:text-base font-bold text-slate-600 mb-2">Nồng độ [Cu²⁺] (M)</label>
+                  <input type="range" id="p3-right-conc" min="0.01" max="2.0" step="0.01" value="1.0" oninput="updateTab3UI()" class="w-full accent-emerald-600">
+                  <div class="text-right text-lg font-mono font-bold text-slate-700"><span id="val-right-conc">1.0</span> M</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Vôn kế & Nút lưu -->
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4 bg-slate-900 text-white p-5 rounded-xl border-2 border-slate-800 shadow-lg">
+              <div class="text-center md:text-left">
+                <div class="text-xs md:text-sm text-slate-400 uppercase tracking-wider font-bold mb-1">Suất điện động (E_cell)</div>
+                <div class="text-3xl md:text-4xl font-mono text-emerald-400 drop-shadow-md"><span id="p3-voltage">1.10</span> V</div>
+              </div>
+              <button onclick="recordData()" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-3 rounded-lg font-bold transition-colors shadow-md border border-emerald-500 text-base md:text-lg w-full md:w-auto justify-center">
+                <i data-lucide="activity" class="w-6 h-6"></i> Ghi dữ liệu
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bảng Dữ liệu -->
+        <div class="bg-slate-50 p-4 md:p-6 rounded-xl border border-slate-300 shadow-sm overflow-hidden flex flex-col h-[600px] lg:h-auto">
+          <h3 class="font-bold text-lg md:text-xl mb-5 text-slate-800 border-b border-slate-300 pb-3 uppercase tracking-wide">Sổ tay dữ liệu (Lab Notebook)</h3>
+          <div class="overflow-y-auto flex-1 border border-slate-300 rounded-lg bg-white shadow-inner relative">
+            <table class="w-full text-left text-sm md:text-lg">
+              <thead class="bg-slate-200 text-slate-800 sticky top-0 shadow-sm z-10">
+                <tr>
+                  <th class="p-3 border-b border-slate-300 font-bold whitespace-nowrap">Lần thử</th>
+                  <th class="p-3 border-b border-slate-300 font-bold">Bán pin 1 (Anode)</th>
+                  <th class="p-3 border-b border-slate-300 font-bold">Bán pin 2 (Cathode)</th>
+                  <th class="p-3 border-b border-slate-300 font-bold text-right whitespace-nowrap">E_cell (V)</th>
+                </tr>
+              </thead>
+              <tbody id="p3-data-tbody" class="divide-y divide-slate-200">
+                <tr><td colspan="4" class="text-center p-8 text-slate-500 italic">Chưa có dữ liệu. Hãy thiết lập cấu hình và bấm "Ghi dữ liệu".</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <button id="p3-clear-btn" onclick="clearData()" class="hidden mt-5 text-sm md:text-base font-bold text-red-600 hover:text-red-800 hover:bg-red-50 py-2 px-4 rounded transition-colors text-right w-full border border-transparent hover:border-red-200">Xóa toàn bộ dữ liệu</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    lucide.createIcons();
+
+    // Data Constants
+    const STANDARD_POTENTIALS = {
+      Mg: { e0: -2.37, n: 2, ion: 'Mg²⁺' },
+      Zn: { e0: -0.76, n: 2, ion: 'Zn²⁺' },
+      Fe: { e0: -0.44, n: 2, ion: 'Fe²⁺' },
+      Cu: { e0: 0.34, n: 2, ion: 'Cu²⁺' },
+      Ag: { e0: 0.80, n: 1, ion: 'Ag⁺' }
+    };
+    const METALS = Object.keys(STANDARD_POTENTIALS);
+
+    // App State
+    let state = {
+      activeTab: 1,
+      // Tab 1
+      p1LeftElec: null, p1LeftSol: null,
+      p1RightElec: null, p1RightSol: null,
+      p1SaltBridge: false, p1Wire: false,
+      // Tab 3
+      p3LeftMetal: 'Zn', p3LeftConc: 1.0,
+      p3RightMetal: 'Cu', p3RightConc: 1.0,
+      p3DataLog: []
+    };
+
+    // Calculate Is P1 Success
+    function getP1Success() {
+      return ((state.p1LeftElec === 'Zn' && state.p1LeftSol === 'ZnSO4' && state.p1RightElec === 'Cu' && state.p1RightSol === 'CuSO4') ||
+              (state.p1LeftElec === 'Cu' && state.p1LeftSol === 'CuSO4' && state.p1RightElec === 'Zn' && state.p1RightSol === 'ZnSO4')) &&
+             state.p1SaltBridge && state.p1Wire;
+    }
+
+    // ==========================================
+    // TABS SYSTEM
+    // ==========================================
+    function switchTab(tabId) {
+      if(tabId === 2 && !getP1Success()) return;
+      
+      state.activeTab = tabId;
+      for(let i=1; i<=3; i++) {
+        const tabEl = document.getElementById(`tab-${i}`);
+        const btnEl = document.getElementById(`btn-tab-${i}`);
+        if(i === tabId) {
+          tabEl.classList.remove('hidden');
+          tabEl.classList.add('block');
+          btnEl.className = 'px-4 py-2 rounded-lg font-bold transition-all duration-200 border bg-cyan-600 border-cyan-500 text-white shadow-md text-sm md:text-base';
+        } else {
+          tabEl.classList.remove('block');
+          tabEl.classList.add('hidden');
+          let lockClass = (i===2 && !getP1Success()) ? 'opacity-50 cursor-not-allowed' : 'hover:bg-slate-700 hover:text-white';
+          btnEl.className = `px-4 py-2 rounded-lg font-bold transition-all duration-200 border bg-slate-800 border-slate-700 text-slate-300 ${lockClass} text-sm md:text-base`;
+        }
+      }
+
+      if (tabId === 2) renderTab2();
+      if (tabId === 3) updateTab3UI();
+    }
+
+    // ==========================================
+    // TOUCH KÉO THẢ TÙY CHỈNH (Hỗ trợ iPhone)
+    // ==========================================
+    let draggedItemData = null;
+    let ghostEl = null;
+
+    document.querySelectorAll('.draggable-item').forEach(el => {
+      // Bắt sự kiện chạm / click chuột
+      el.addEventListener('pointerdown', function(e) {
+        if (e.pointerType === 'mouse' && e.button !== 0) return; // Chỉ lấy chuột trái
+        e.preventDefault(); 
+        
+        // Thu thập dữ liệu
+        draggedItemData = {
+          type: el.getAttribute('data-drag-type'),
+          value: el.getAttribute('data-drag-value')
+        };
+
+        // Tạo phần tử ma (Ghost element) đi theo ngón tay
+        ghostEl = el.cloneNode(true);
+        ghostEl.style.position = 'fixed';
+        ghostEl.style.opacity = '0.9';
+        ghostEl.style.zIndex = '9999';
+        ghostEl.style.pointerEvents = 'none'; // Để elementFromPoint xuyên qua nó
+        ghostEl.style.transform = 'scale(1.05)';
+        ghostEl.style.boxShadow = '0 10px 25px rgba(0,0,0,0.3)';
+        ghostEl.style.margin = '0';
+        document.body.appendChild(ghostEl);
+
+        moveGhost(e);
+        el.setPointerCapture(e.pointerId);
+      });
+
+      el.addEventListener('pointermove', function(e) {
+        if (ghostEl) moveGhost(e);
+      });
+
+      el.addEventListener('pointerup', function(e) {
+        if (ghostEl) {
+          el.releasePointerCapture(e.pointerId);
+          ghostEl.remove();
+          ghostEl = null;
+
+          // Tìm vùng drop zone bên dưới vị trí thả ngón tay
+          let target = document.elementFromPoint(e.clientX, e.clientY);
+          let dropZone = target ? target.closest('.drop-zone') : null;
+
+          if (dropZone) {
+            let zoneName = dropZone.getAttribute('data-zone');
+            handleDrop(draggedItemData.type, draggedItemData.value, zoneName);
+          }
+          draggedItemData = null;
+        }
+      });
+
+      el.addEventListener('pointercancel', function(e) {
+        if (ghostEl) {
+          ghostEl.remove();
+          ghostEl = null;
+          draggedItemData = null;
+        }
+      });
+    });
+
+    function moveGhost(e) {
+      if(!ghostEl) return;
+      // Căn giữa ngón tay vào element ma
+      ghostEl.style.left = (e.clientX - ghostEl.offsetWidth / 2) + 'px';
+      ghostEl.style.top = (e.clientY - ghostEl.offsetHeight / 2) + 'px';
+    }
+
+    function handleDrop(type, value, targetZone) {
+      if (type === 'bridge') state.p1SaltBridge = true;
+      else if (type === 'wire') state.p1Wire = true;
+      else if (targetZone === 'left') {
+        if (type === 'elec') {
+          state.p1LeftElec = value;
+          if (state.p1RightElec === value) state.p1RightElec = null; 
+        }
+        if (type === 'sol') state.p1LeftSol = value;
+      } else if (targetZone === 'right') {
+        if (type === 'elec') {
+          state.p1RightElec = value;
+          if (state.p1LeftElec === value) state.p1LeftElec = null;
+        }
+        if (type === 'sol') state.p1RightSol = value;
+      }
+      updateTab1UI();
+    }
+
+    // ==========================================
+    // LOGIC TAB 1
+    // ==========================================
+    function resetTab1() {
+      state.p1LeftElec = null; state.p1LeftSol = null;
+      state.p1RightElec = null; state.p1RightSol = null;
+      state.p1SaltBridge = false; state.p1Wire = false;
+      updateTab1UI();
+    }
+
+    function renderTab1ElectrodeHTML(metal, isSuccess, isCu) {
+      if (!metal) return `<div class="absolute bottom-8 w-8 h-32 border-2 border-dashed border-gray-300 bg-white z-10 cursor-pointer"></div>`;
+      const isZn = metal === 'Zn';
+      
+      let topClass = isZn ? 'bg-gray-400 border-gray-500' : 'bg-orange-400 border-orange-600';
+      let bottomClass = topClass;
+      let shapeClass = 'w-8';
+
+      if (isSuccess) {
+        if (isZn) shapeClass = 'w-6 rounded-b-[4px] bg-gray-300';
+        else if (metal === 'Cu') shapeClass = 'w-10 rounded-b-[4px] border-b-2 bg-orange-500';
+      }
+
+      return `
+        <div class="absolute bottom-8 z-10 flex flex-col items-center">
+          <div class="${topClass} w-8 h-12 rounded-t border-t border-l border-r flex items-center justify-center text-xs font-bold text-white shadow-sm z-20">
+            ${metal}
+          </div>
+          <div class="${bottomClass} h-20 border-l border-r border-b transition-all duration-[12000ms] ease-out origin-top flex items-end justify-center ${shapeClass}"></div>
+        </div>
+      `;
+    }
+
+    function updateTab1UI() {
+      const isP1Success = getP1Success();
+
+      // Vôn kế & Dây
+      document.getElementById('p1-wire-placeholder').style.display = state.p1Wire ? 'none' : 'block';
+      const wireActive = document.getElementById('p1-wire-active');
+      wireActive.style.display = state.p1Wire ? 'block' : 'none';
+      if (isP1Success) {
+        wireActive.classList.replace('text-red-500', 'text-green-400');
+        document.getElementById('p1-voltage-text').innerText = '+ 1.10 V';
+        document.getElementById('p1-wire-left').style.borderColor = '#ef4444';
+        document.getElementById('p1-wire-right').style.borderColor = '#3b82f6';
+      } else {
+        wireActive.classList.replace('text-green-400', 'text-red-500');
+        document.getElementById('p1-voltage-text').innerText = '0.00 V';
+        document.getElementById('p1-wire-left').style.borderColor = '#4b5563';
+        document.getElementById('p1-wire-right').style.borderColor = '#4b5563';
+      }
+      document.getElementById('p1-wire-left').style.display = state.p1Wire ? 'block' : 'none';
+      document.getElementById('p1-wire-right').style.display = state.p1Wire ? 'block' : 'none';
+
+      // Cầu muối
+      document.getElementById('p1-bridge-placeholder').style.display = state.p1SaltBridge ? 'none' : 'block';
+      document.getElementById('p1-bridge-active').style.display = state.p1SaltBridge ? 'block' : 'none';
+
+      // Dung dịch
+      const renderSol = (solElId, solType, isSuccess) => {
+        const el = document.getElementById(solElId);
+        if(!solType) { el.style.display = 'none'; return; }
+        el.style.display = 'block';
+        if (solType === 'ZnSO4') {
+          el.className = "absolute bottom-0 w-full h-[66%] bg-cyan-50 opacity-60 rounded-b-lg transition-all duration-1000";
+        } else if (solType === 'CuSO4') {
+          let extra = isSuccess ? 'bg-blue-300 opacity-30' : 'bg-blue-600 opacity-70';
+          el.className = `absolute bottom-0 w-full h-[66%] rounded-b-lg transition-all duration-[12000ms] ease-out ${extra}`;
+        }
+      };
+      renderSol('p1-left-sol', state.p1LeftSol, isP1Success);
+      renderSol('p1-right-sol', state.p1RightSol, isP1Success);
+
+      // Điện cực
+      document.getElementById('p1-left-elec').innerHTML = renderTab1ElectrodeHTML(state.p1LeftElec, isP1Success);
+      document.getElementById('p1-right-elec').innerHTML = renderTab1ElectrodeHTML(state.p1RightElec, isP1Success);
+
+      // Cập nhật tab 2 button và Success message
+      const tab2Lock = document.getElementById('tab2-lock');
+      const btnTab2 = document.getElementById('btn-tab-2');
+      if (isP1Success) {
+        document.getElementById('p1-success-msg').classList.remove('hidden');
+        tab2Lock.innerText = '🔓';
+        if(state.activeTab !== 2) {
+          btnTab2.classList.remove('opacity-50', 'cursor-not-allowed');
+          btnTab2.classList.add('hover:bg-slate-700', 'hover:text-white');
+        }
+      } else {
+        document.getElementById('p1-success-msg').classList.add('hidden');
+        tab2Lock.innerText = '🔒';
+        if(state.activeTab !== 2) {
+          btnTab2.classList.add('opacity-50', 'cursor-not-allowed');
+          btnTab2.classList.remove('hover:bg-slate-700', 'hover:text-white');
+        }
+      }
+    }
+
+    // ==========================================
+    // LOGIC TAB 2 (MICRO VIEW)
+    // ==========================================
+    function renderMicroBeaker(metal) {
+      const isZn = metal === 'Zn';
+      const isAnode = isZn;
+      
+      let solHTML = isZn 
+        ? `<div class="absolute bottom-0 w-full h-[66%] bg-cyan-100 opacity-20 rounded-b-lg"></div>`
+        : `<div class="absolute bottom-0 w-full h-[66%] bg-blue-600 opacity-60 rounded-b-lg micro-cu-sol"></div>`;
+        
+      let elecTopClass = isZn ? 'bg-gray-400 border-gray-300' : 'bg-orange-600 border-orange-400';
+      let elecTextColor = isZn ? 'text-gray-800' : 'text-white';
+      let elecBotClass = isZn ? 'w-10 bg-gray-400 micro-anode' : 'w-14 bg-orange-600 micro-cathode';
+      
+      let ionHTML = isZn 
+        ? `<div class="absolute bottom-[35%] left-[20%] text-sm text-gray-400 font-bold zn-ion z-20">Zn²⁺</div>`
+        : `<div class="absolute bottom-[35%] right-[20%] text-sm text-blue-300 font-bold cu-ion z-20">Cu²⁺</div>`;
+
+      return `
+        <div class="w-32 md:w-40 h-full border-b-2 border-l-2 border-r-2 border-gray-600 rounded-b-xl relative flex justify-center items-end pb-2 bg-gray-800 bg-opacity-20">
+          ${solHTML}
+          <div class="absolute -top-10 left-1/2 transform -translate-x-1/2 text-gray-300 font-bold whitespace-nowrap text-xs md:text-base">
+            ${isAnode ? 'Anode (Cực Âm -)' : 'Cathode (Cực Dương +)'}
+          </div>
+          <div class="absolute bottom-4 left-1/2 transform -translate-x-1/2 z-10 flex flex-col items-center">
+            <div class="w-10 h-16 rounded-t border-t border-l border-r shadow-lg flex items-center justify-center ${elecTopClass}">
+              <div class="text-xs md:text-sm font-bold ${elecTextColor}">${metal}(r)</div>
+            </div>
+            <div class="${elecBotClass} h-[153px] shadow-lg"></div>
+          </div>
+          ${ionHTML}
+        </div>
+      `;
+    }
+
+    function renderTab2() {
+      const isZnLeft = state.p1LeftElec === 'Zn';
+
+      const eFlowKeyframes = isZnLeft ? `
+        0%   { left: calc(50% - 150px); top: 143px; opacity: 0; }
+        10%  { left: calc(50% - 150px); top: 62px; opacity: 1; }
+        45%  { left: calc(50% - 50px); top: 62px; opacity: 1; }
+        55%  { left: calc(50% + 50px); top: 62px; opacity: 1; }
+        90%  { left: calc(50% + 138px); top: 62px; opacity: 1; }
+        100% { left: calc(50% + 138px); top: 143px; opacity: 0; }
+      ` : `
+        0%   { left: calc(50% + 138px); top: 143px; opacity: 0; }
+        10%  { left: calc(50% + 138px); top: 62px; opacity: 1; }
+        45%  { left: calc(50% + 50px); top: 62px; opacity: 1; }
+        55%  { left: calc(50% - 50px); top: 62px; opacity: 1; }
+        90%  { left: calc(50% - 150px); top: 62px; opacity: 1; }
+        100% { left: calc(50% - 150px); top: 143px; opacity: 0; }
+      `;
+
+      const saltBridgeK_KF = isZnLeft ? `
+        0% { left: calc(50% - 40px); top: 220px; opacity: 0;}
+        50% { opacity: 1;}
+        100% { left: calc(50% + 40px); top: 220px; opacity: 0;}
+      ` : `
+        0% { left: calc(50% + 40px); top: 220px; opacity: 0;}
+        50% { opacity: 1;}
+        100% { left: calc(50% - 40px); top: 220px; opacity: 0;}
+      `;
+
+      const saltBridgeCl_KF = isZnLeft ? `
+        0% { left: calc(50% + 40px); top: 240px; opacity: 0;}
+        50% { opacity: 1;}
+        100% { left: calc(50% - 40px); top: 240px; opacity: 0;}
+      ` : `
+        0% { left: calc(50% - 40px); top: 240px; opacity: 0;}
+        50% { opacity: 1;}
+        100% { left: calc(50% + 40px); top: 240px; opacity: 0;}
+      `;
+
+      document.getElementById('dynamic-tab2-styles').innerHTML = `
+        @keyframes eFlow { ${eFlowKeyframes} }
+        .electron {
+          position: absolute;
+          width: 12px; height: 12px; background: #eab308; border-radius: 50%;
+          box-shadow: 0 0 10px #eab308;
+          animation: eFlow 3s linear infinite;
+          z-index: 10;
+        }
+        .e1 { animation-delay: 0s; }
+        .e2 { animation-delay: 1s; }
+        .e3 { animation-delay: 2s; }
+        
+        @keyframes znDissolve {
+          0% { transform: translate(0, 0); opacity: 1; }
+          100% { transform: translate(25px, 35px); opacity: 0; }
+        }
+        .zn-ion { animation: znDissolve 2s ease-out infinite; }
+
+        @keyframes cuDeposit {
+          0% { transform: translate(-25px, 35px); opacity: 0; }
+          50% { opacity: 1; }
+          100% { transform: translate(0, 0); opacity: 0; }
+        }
+        .cu-ion { animation: cuDeposit 2s ease-in infinite; }
+
+        @keyframes saltBridgeK { ${saltBridgeK_KF} }
+        @keyframes saltBridgeCl { ${saltBridgeCl_KF} }
+        .ion-k { position: absolute; color: #f87171; font-weight:bold; animation: saltBridgeK 3s linear infinite; z-index: 20;}
+        .ion-cl { position: absolute; color: #4ade80; font-weight:bold; animation: saltBridgeCl 3s linear infinite; z-index: 20;}
+        
+        @keyframes corrodeMicro {
+          0% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+          100% { clip-path: polygon(0 0, 100% 0, 85% 100%, 15% 100%); }
+        }
+        @keyframes plateMicro {
+          0% { clip-path: polygon(10% 0, 90% 0, 90% 100%, 10% 100%); }
+          100% { clip-path: polygon(10% 0, 90% 0, 100% 100%, 0 100%); }
+        }
+        .micro-anode { animation: corrodeMicro 30s forwards; }
+        .micro-cathode { animation: plateMicro 30s forwards; clip-path: polygon(10% 0, 90% 0, 90% 100%, 10% 100%); }
+
+        @keyframes fadeCuSO4Micro {
+          0% { background-color: rgb(37, 99, 235); opacity: 0.6; }
+          100% { background-color: rgb(147, 197, 253); opacity: 0.2; }
+        }
+        .micro-cu-sol { animation: fadeCuSO4Micro 30s forwards; }
+      `;
+
+      document.getElementById('e-direction-text').innerText = isZnLeft ? 'e⁻ →' : '← e⁻';
+
+      document.getElementById('tab2-beakers').innerHTML = `
+        ${renderMicroBeaker(state.p1LeftElec)}
+        <div class="absolute top-10 left-1/2 transform -translate-x-1/2 w-48 md:w-72 h-32 border-t-8 border-l-8 border-r-8 border-gray-400 opacity-60 rounded-t-full flex items-center justify-center pointer-events-none">
+          <span class="text-white text-[10px] md:text-xs mt-16 font-bold">Cầu muối KCl</span>
+        </div>
+        ${renderMicroBeaker(state.p1RightElec)}
+      `;
+    }
+
+    // ==========================================
+    // LOGIC TAB 3 (Nernst Equation)
+    // ==========================================
+    function calculateVoltage(m1, c1, m2, c2) {
+      let anode, cathode, cAnode, cCathode;
+      const p1 = STANDARD_POTENTIALS[m1];
+      const p2 = STANDARD_POTENTIALS[m2];
+
+      if (p1.e0 < p2.e0) {
+        anode = p1; cathode = p2; cAnode = c1; cCathode = c2;
+      } else if (p1.e0 > p2.e0) {
+        anode = p2; cathode = p1; cAnode = c2; cCathode = c1;
+      } else {
+        return "0.00"; 
+      }
+
+      const e0Cell = cathode.e0 - anode.e0;
+      const nCommon = anode.n * cathode.n;
+      const qAnodePower = cathode.n;
+      const qCathodePower = anode.n;
+      
+      const Q = Math.pow(cAnode, qAnodePower) / Math.pow(cCathode, qCathodePower);
+      const eCell = e0Cell - (0.0592 / nCommon) * Math.log10(Q);
+      
+      return Math.max(0, eCell).toFixed(2);
+    }
+
+    function initTab3Selects() {
+      const leftSelect = document.getElementById('p3-left-metal');
+      const rightSelect = document.getElementById('p3-right-metal');
+      let optionsHTML = METALS.map(m => `<option value="${m}">${m} (E° = ${STANDARD_POTENTIALS[m].e0}V)</option>`).join('');
+      leftSelect.innerHTML = optionsHTML;
+      rightSelect.innerHTML = optionsHTML;
+      leftSelect.value = state.p3LeftMetal;
+      rightSelect.value = state.p3RightMetal;
+    }
+
+    function updateTab3UI() {
+      state.p3LeftMetal = document.getElementById('p3-left-metal').value;
+      state.p3RightMetal = document.getElementById('p3-right-metal').value;
+      state.p3LeftConc = parseFloat(document.getElementById('p3-left-conc').value);
+      state.p3RightConc = parseFloat(document.getElementById('p3-right-conc').value);
+
+      document.getElementById('val-left-conc').innerText = state.p3LeftConc.toFixed(2);
+      document.getElementById('val-right-conc').innerText = state.p3RightConc.toFixed(2);
+      
+      document.getElementById('lbl-left-conc').innerText = `Nồng độ [${STANDARD_POTENTIALS[state.p3LeftMetal].ion}] (M)`;
+      document.getElementById('lbl-right-conc').innerText = `Nồng độ [${STANDARD_POTENTIALS[state.p3RightMetal].ion}] (M)`;
+
+      document.getElementById('p3-voltage').innerText = calculateVoltage(state.p3LeftMetal, state.p3LeftConc, state.p3RightMetal, state.p3RightConc);
+    }
+
+    function recordData() {
+      const v = calculateVoltage(state.p3LeftMetal, state.p3LeftConc, state.p3RightMetal, state.p3RightConc);
+      state.p3DataLog.push({
+        id: state.p3DataLog.length + 1,
+        left: `${state.p3LeftMetal} (${state.p3LeftConc}M)`,
+        right: `${state.p3RightMetal} (${state.p3RightConc}M)`,
+        voltage: v
+      });
+      renderDataTable();
+    }
+
+    function renderDataTable() {
+      const tbody = document.getElementById('p3-data-tbody');
+      const clearBtn = document.getElementById('p3-clear-btn');
+      
+      if (state.p3DataLog.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="text-center p-8 text-slate-500 italic">Chưa có dữ liệu. Hãy thiết lập cấu hình và bấm "Ghi dữ liệu".</td></tr>`;
+        clearBtn.classList.add('hidden');
+        return;
+      }
+
+      clearBtn.classList.remove('hidden');
+      tbody.innerHTML = state.p3DataLog.map(row => {
+        const e1 = STANDARD_POTENTIALS[row.left.split(' ')[0]].e0;
+        const e2 = STANDARD_POTENTIALS[row.right.split(' ')[0]].e0;
+        const anode = e1 < e2 ? row.left : row.right;
+        const cathode = e1 < e2 ? row.right : row.left;
+
+        return `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="p-3 font-bold text-slate-500">#${row.id}</td>
+            <td class="p-3 text-red-700 font-medium">${row.voltage === '0.00' ? row.left : anode} (-)</td>
+            <td class="p-3 text-blue-700 font-medium">${row.voltage === '0.00' ? row.right : cathode} (+)</td>
+            <td class="p-3 text-right font-mono font-bold text-emerald-600 text-lg md:text-xl">${row.voltage}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function clearData() {
+      state.p3DataLog = [];
+      renderDataTable();
+    }
+
+    // Init App
+    window.onload = () => {
+      initTab3Selects();
+      updateTab1UI();
+      updateTab3UI();
+    };
+  </script>
+</body>
+</html>
